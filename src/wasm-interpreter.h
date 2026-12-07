@@ -3462,6 +3462,16 @@ public:
   // logging in the fuzzer, see uses of inStart there.
   bool inStart = false;
 
+  // Whether this instance has dropped a segment: every active one, which
+  // instantiation drops once it has copied it, and each a data.drop or an
+  // elem.drop named.
+  bool isDroppedDataSegment(Name segment) const {
+    return droppedDataSegments.contains(segment);
+  }
+  bool isDroppedElementSegment(Name segment) const {
+    return droppedElementSegments.contains(segment);
+  }
+
   struct InStartContext {
     SubType& parent;
     InStartContext(SubType& parent) : parent(parent) { parent.inStart = true; }

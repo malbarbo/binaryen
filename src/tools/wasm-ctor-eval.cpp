@@ -402,6 +402,7 @@ struct CtorEvalExternalInterface : EvallingModuleRunner::ExternalInterface {
     }
 
     applyGlobalsToModule();
+    applyDropsToModule();
   }
 
   void init(Module& wasm_, EvallingModuleRunner& instance_) override {
@@ -629,6 +630,32 @@ public:
   }
 
 private:
+  // A drop is the one effect on the module that the interpreter records on the
+  // instance rather than through this interface. A dropped segment is an empty
+  // one, so each passive segment execution dropped is emptied: nothing but
+  // nothing can be copied out of it after, as nothing could have been. An
+  // active one was dropped by instantiation, and stays for the next. So does a
+  // fill's, whose drop is in the start function this tool writes, which every
+  // instance after the first runs; its name may even be a new fill's now.
+  void applyDropsToModule() {
+    std::unordered_set<Name> filledData, filledElems;
+    for (auto& [_, fill] : fills) {
+      (fill.elem ? filledElems : filledData).insert(fill.segment);
+    }
+    for (auto& segment : wasm->dataSegments) {
+      if (segment->isPassive() && !filledData.contains(segment->name) &&
+          instance->isDroppedDataSegment(segment->name)) {
+        segment->data.clear();
+      }
+    }
+    for (auto& segment : wasm->elementSegments) {
+      if (segment->isPassive() && !filledElems.contains(segment->name) &&
+          instance->isDroppedElementSegment(segment->name)) {
+        segment->data.clear();
+      }
+    }
+  }
+
   // A memory that could not be flattened keeps its segments, which may be
   // passive, named by code, or one of several memories', and is written back
   // as what changed since they seeded it: a segment for each run of changed
@@ -1979,19 +2006,6 @@ static bool canEval(Module& wasm) {
   // segment directly. Nor does writing back, which applyChangesToModule() does
   // with segments of its own, leaving the module's alone.
   flattenedMemory = MemoryUtils::flatten(wasm);
-  if (!flattenedMemory) {
-    // data.drop is the one memory effect that never reaches the external
-    // interface -- the interpreter records it in a set of its own -- so it
-    // cannot be caught one ctor at a time. Give up on the module, as before.
-    for (auto& func : wasm.functions) {
-      if (!func->imported() && !FindAll<DataDrop>(func->body).list.empty()) {
-        if (!quiet) {
-          std::cout << "  ...stopping since could not flatten memory\n";
-        }
-        return false;
-      }
-    }
-  }
   return true;
 }
 
