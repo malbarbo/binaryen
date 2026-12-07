@@ -578,11 +578,14 @@ private:
   }
 
   template<typename T> void doStore(Address address, T value, Name memoryName) {
-    if (instanceInitialized && !flattenedMemory) {
+    if ((instanceInitialized || instance->inStart) && !flattenedMemory) {
       // Nothing would carry this into the module: applyMemoryToModule() needs
       // a single segment at offset 0. Fail this ctor, and only this one.
       // Seeding the active segments at instantiation arrives here too, and
-      // must not be refused -- hence instanceInitialized.
+      // must not be refused -- hence instanceInitialized. The start function
+      // runs before that is set, and is removed as evalled once the state is
+      // applied, so a store it makes is refused too, and fails the
+      // instantiation: no ctor is evalled rather than the store lost.
       throw FailToEvalException("write to unflattened memory");
     }
     Bits::writeLE<T>(value, getMemory(address, memoryName, sizeof(T)));
