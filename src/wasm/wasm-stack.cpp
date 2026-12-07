@@ -3584,7 +3584,9 @@ int32_t BinaryInstWriter::getBreakIndex(Name name) { // -1 if not found
 class StackIRGenerator : public BinaryenIRWriter<StackIRGenerator> {
 public:
   StackIRGenerator(Module& module, Function* func)
-    : BinaryenIRWriter<StackIRGenerator>(func), module(module) {}
+    : StackIRGenerator(module, func, module.allocator) {}
+  StackIRGenerator(Module& module, Function* func, MixedArena& arena)
+    : BinaryenIRWriter<StackIRGenerator>(func), module(module), arena(arena) {}
 
   void emit(Expression* curr);
   void emitScopeEnd(Expression* curr);
@@ -3623,6 +3625,7 @@ private:
   }
 
   Module& module;
+  MixedArena& arena;
   StackIR stackIR; // filled in write()
 };
 
@@ -3664,7 +3667,7 @@ void StackIRGenerator::emitScopeEnd(Expression* curr) {
 
 StackInst* StackIRGenerator::makeStackInst(StackInst::Op op,
                                            Expression* origin) {
-  auto* ret = module.allocator.alloc<StackInst>();
+  auto* ret = arena.alloc<StackInst>();
   ret->op = op;
   ret->origin = origin;
   auto stackType = origin->type;
@@ -3702,6 +3705,20 @@ ModuleStackIR::ModuleStackIR(Module& wasm, const PassOptions& options)
         optimizer.run();
       }
     }) {}
+
+void generateFunctionStackIR(Module& wasm,
+                             Function* func,
+                             const PassOptions& options,
+                             MixedArena& arena,
+                             StackIR& stackIR) {
+  StackIRGenerator stackIRGen(wasm, func, arena);
+  stackIRGen.write();
+  stackIR = std::move(stackIRGen.getStackIR());
+  if (options.optimizeStackIR) {
+    StackIROptimizer optimizer(func, stackIR, options, wasm.features);
+    optimizer.run();
+  }
+}
 
 void StackIRToBinaryWriter::write() {
   if (func->prologLocation) {

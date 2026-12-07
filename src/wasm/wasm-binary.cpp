@@ -517,11 +517,6 @@ void WasmBinaryWriter::writeFunctions() {
     return;
   }
 
-  std::optional<ModuleStackIR> moduleStackIR;
-  if (options.generateStackIR) {
-    moduleStackIR.emplace(*wasm, options);
-  }
-
   auto sectionStart = startSection(BinaryConsts::Section::Code);
   o << U32LEB(importInfo->getNumDefinedFunctions());
   bool DWARF = Debug::hasDWARFSections(*getModule());
@@ -532,10 +527,16 @@ void WasmBinaryWriter::writeFunctions() {
     size_t sourceMapLocationsSizeAtFunctionStart = sourceMapLocations.size();
     size_t sizePos = writeU32LEBPlaceholder();
     size_t start = o.size();
-    // Emit Stack IR if present.
+    // Emit Stack IR if present. It is made here, one function at a time, and
+    // freed after it is written, rather than for all functions up front:
+    // that held it all at once, with its StackInsts in the module's arena.
     StackIR* stackIR = nullptr;
-    if (moduleStackIR) {
-      stackIR = moduleStackIR->getStackIROrNull(func);
+    StackIR funcStackIR;
+    std::optional<MixedArena> stackIRArena;
+    if (options.generateStackIR) {
+      stackIRArena.emplace();
+      generateFunctionStackIR(*wasm, func, options, *stackIRArena, funcStackIR);
+      stackIR = &funcStackIR;
     }
     if (stackIR) {
       StackIRToBinaryWriter writer(*this, o, func, *stackIR, sourceMap, DWARF);

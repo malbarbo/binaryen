@@ -572,6 +572,14 @@ private:
   bool sourceMap;
 };
 
+// StackIR for one function, its StackInsts in the given arena (which must
+// outlive the StackIR).
+void generateFunctionStackIR(Module& wasm,
+                             Function* func,
+                             const PassOptions& options,
+                             MixedArena& arena,
+                             StackIR& stackIR);
+
 // Binaryen IR to stack IR converter for an entire module. Generates all the
 // StackIR in parallel, and then allows querying for the StackIR of individual
 // functions.
