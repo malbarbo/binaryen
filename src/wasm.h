@@ -79,7 +79,7 @@ enum class IRProfile { Normal, Poppy };
 
 // Operators
 
-enum UnaryOp {
+enum UnaryOp : uint8_t {
   // int
   ClzInt32,
   ClzInt64,
@@ -259,7 +259,7 @@ enum UnaryOp {
   InvalidUnary
 };
 
-enum BinaryOp {
+enum BinaryOp : uint8_t {
   // int or float
   AddInt32,
   SubInt32,
@@ -785,10 +785,12 @@ public:
     WaitqueueNotifyId,
     NumExpressionIds
   };
-  Id _id;
-
   // the type of the expression: its *output*, not necessarily its input(s)
   Type type = Type::none;
+
+  // After the type, so that subclasses' small first fields can go in the
+  // tail padding (Expression is not a POD, so its tail padding is reused).
+  Id _id;
 
   Expression(Id id) : _id(id) {}
 
@@ -947,9 +949,9 @@ class Call : public SpecificExpression<Expression::CallId> {
 public:
   Call(MixedArena& allocator) : operands(allocator) {}
 
+  bool isReturn = false;
   ExpressionList operands;
   Name target;
-  bool isReturn = false;
 
   void finalize();
 };
@@ -1015,11 +1017,11 @@ public:
 
   uint8_t bytes;
   bool signed_ = false;
+  MemoryOrder order = MemoryOrder::Unordered;
   Address offset;
   Address align;
   Expression* ptr;
   Name memory;
-  MemoryOrder order = MemoryOrder::Unordered;
 
   bool isAtomic() const { return order != MemoryOrder::Unordered; }
 
@@ -1034,13 +1036,13 @@ public:
   Store(MixedArena& allocator) : Store() {}
 
   uint8_t bytes;
+  MemoryOrder order;
   Address offset;
   Address align;
   Expression* ptr;
   Expression* value;
   Type valueType;
   Name memory;
-  MemoryOrder order;
 
   bool isAtomic() const { return order != MemoryOrder::Unordered; }
 

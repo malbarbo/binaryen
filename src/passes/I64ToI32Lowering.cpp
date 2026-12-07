@@ -983,7 +983,7 @@ struct I64ToI32Lowering : public WalkerPass<PostWalker<I64ToI32Lowering>> {
       case PopcntInt64:
         WASM_UNREACHABLE("i64.popcnt should already be removed");
       default:
-        std::cerr << "Unhandled unary operator: " << curr->op << std::endl;
+        std::cerr << "Unhandled unary operator: " << int(curr->op) << std::endl;
         abort();
     }
   }
@@ -1547,7 +1547,7 @@ struct I64ToI32Lowering : public WalkerPass<PostWalker<I64ToI32Lowering>> {
         break;
       }
       default: {
-        std::cerr << "Unhandled binary op " << curr->op << std::endl;
+        std::cerr << "Unhandled binary op " << int(curr->op) << std::endl;
         abort();
       }
     }
