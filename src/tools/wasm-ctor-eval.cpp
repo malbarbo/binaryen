@@ -296,22 +296,22 @@ std::unique_ptr<Module> buildEnvModule(Module& wasm) {
 // Whether to ignore external input to the program as it runs. If set, we will
 // assume that stdin is empty, that any env vars we try to read are not set,
 // that there are not arguments passed to main, etc.
-static bool ignoreExternalInput = false;
+static thread_local bool ignoreExternalInput = false;
 
 // Whether to emit informative logging to stdout about the eval process.
-static bool quiet = false;
+static thread_local bool quiet = false;
 
 // Whether linear memory was flattened into the one segment at offset 0 that
 // applyMemoryToModule() writes an evalled memory image back into. Set by
 // canEval(), which is where the reasoning is.
-static bool flattenedMemory = true;
+static thread_local bool flattenedMemory = true;
 
 // How many instructions evalling may execute before it gives up, or
 // ExpressionRunner::NO_LIMIT for no bound. Nothing here can time out, so a
 // caller that cannot afford an unbounded loop in a ctor has this instead.
 // Exceeding it is a host limit, which is to say it fails the ctor that ran
 // over -- see hostLimit() below -- rather than the process.
-static Index maxSteps = 0;
+static thread_local Index maxSteps = 0;
 
 struct CtorEvalExternalInterface : EvallingModuleRunner::ExternalInterface {
   Module* wasm;
@@ -1414,7 +1414,7 @@ start_eval:
 // work. In that case we give up, throwing away the invalid state in memory.
 // TODO: Handle all those situations more gracefully, if that becomes useful
 //       enough at some point.
-static bool invalidState = false;
+static thread_local bool invalidState = false;
 
 // Where the last evalCtors() stopped, for a caller that has no log to read.
 // `stopped` is false when every ctor was evalled. Otherwise `stoppedAt` names
@@ -1423,8 +1423,8 @@ static bool invalidState = false;
 // an import, say. Telling those two apart is the whole point -- a caller that
 // sets the named ctor aside and tries again gets further, and one that does so
 // after a failed instantiation fails the same way every time.
-static bool stopped = false;
-static std::string stoppedAt;
+static thread_local bool stopped = false;
+static thread_local std::string stoppedAt;
 
 // Eval all ctors in a module.
 void evalCtors(Module& wasm,
