@@ -20,7 +20,11 @@
 #ifdef __linux__
 #include <unistd.h>
 #endif
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 
+#include "ir/function-arena.h"
 #include "ir/hashed.h"
 #include "ir/module-utils.h"
 #include "ir/type-updating.h"
@@ -647,6 +651,7 @@ void PassRunner::addDefaultOptimizationPasses() {
 }
 
 void PassRunner::addDefaultFunctionOptimizationPasses() {
+  compactFunctions = true;
   // All the additions here are optional if DWARF must be preserved. That is,
   // when DWARF is relevant we run fewer optimizations.
   // FIXME: support DWARF in all of them.
@@ -967,6 +972,10 @@ void PassRunner::run() {
             Function* func = this->wasm->functions[index].get();
             if (!func->imported()) {
               // do the current task: run all passes on this function
+              std::optional<FunctionArena> arena;
+              if (compactFunctions) {
+                arena.emplace(*wasm, func);
+              }
               for (auto* pass : stack) {
                 runPassOnFunction(pass, func);
               }
@@ -978,6 +987,13 @@ void PassRunner::run() {
           });
         }
         ThreadPool::get()->work(doWorkers);
+#ifdef __GLIBC__
+        // glibc keeps in each thread's heap what the passes freed there, which
+        // the other threads do not use.
+        if (compactFunctions) {
+          malloc_trim(0);
+        }
+#endif
       }
       stack.clear();
     };

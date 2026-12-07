@@ -18,6 +18,7 @@
 #include <fstream>
 #include <optional>
 
+#include "ir/function-arena.h"
 #include "ir/memory-utils.h"
 #include "ir/module-utils.h"
 #include "ir/names.h"
@@ -3441,6 +3442,7 @@ void WasmBinaryReader::readFunctions() {
 
     auto& func = wasm.functions[numFuncImports + i];
     currFunction = func.get();
+    FunctionArena arena(wasm, func.get());
 
     if (needCodeLocations) {
       func->funcLocation = BinaryLocations::FunctionLocations{

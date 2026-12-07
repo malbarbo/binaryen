@@ -17,6 +17,7 @@
 #ifndef wasm_support_mixed_arena_h
 #define wasm_support_mixed_arena_h
 
+#include <algorithm>
 #include <atomic>
 #include <cassert>
 #include <memory>
@@ -58,6 +59,8 @@
 // of course be fastest on the original thread for the arena.
 //
 
+class BlockArena;
+
 struct MixedArena {
   // fast bump allocation
 
@@ -82,8 +85,18 @@ struct MixedArena {
     next.store(nullptr);
   }
 
+  // While set on a thread, what that thread allocates in |from| goes to |to|
+  // (see FunctionArena in ir/function-arena.h).
+  struct Redirect {
+    MixedArena* from;
+    BlockArena* to;
+  };
+  static inline thread_local Redirect redirect;
+
   // Allocate an amount of space with a guaranteed alignment
-  void* allocSpace(size_t size, size_t align) {
+  inline void* allocSpace(size_t size, size_t align);
+
+  void* allocOwnSpace(size_t size, size_t align) {
     // the bump allocator data should not be modified by multiple threads at
     // once.
     auto myId = std::this_thread::get_id();
@@ -116,7 +129,7 @@ struct MixedArena {
       if (allocated) {
         delete allocated;
       }
-      return curr->allocSpace(size, align);
+      return curr->allocOwnSpace(size, align);
     }
     // First, move the current index in the last chunk to an aligned position.
     index = (index + align - 1) & (-align);
@@ -162,6 +175,128 @@ struct MixedArena {
     }
   }
 };
+
+// A single-threaded bump allocator whose memory can be freed: small chunks, all
+// of one size, from a pool that the threads share, so that a chunk that any of
+// them freed serves any other arena.
+class BlockArena {
+  struct alignas(MixedArena::MAX_ALIGN) Chunk {
+    Chunk* next;
+  };
+  static const size_t CHUNK_SIZE = 1024;
+  static const size_t SLAB_CHUNKS = 1024;
+  // What a thread takes from the pool at a time.
+  static const size_t BATCH = 64;
+
+  static inline std::mutex poolMutex;
+  static inline Chunk* pool = nullptr;
+  static inline thread_local Chunk* cache = nullptr;
+
+  // The chunks, the one being filled first.
+  Chunk* first = nullptr;
+  Chunk* last = nullptr;
+  size_t index = CHUNK_SIZE; // in the first
+  // The allocations that do not fit in a chunk.
+  std::vector<void*> large;
+
+public:
+  BlockArena() = default;
+  BlockArena(const BlockArena&) = delete;
+  BlockArena& operator=(const BlockArena&) = delete;
+  ~BlockArena() { clear(); }
+
+  bool empty() const { return !first && large.empty(); }
+
+  void* alloc(size_t size, size_t align) {
+    size_t start = (index + align - 1) & (-align);
+    if (start + size > CHUNK_SIZE) {
+      if (size > CHUNK_SIZE - sizeof(Chunk)) {
+        large.push_back(checked(size));
+        return large.back();
+      }
+      auto* chunk = takeChunk();
+      chunk->next = first;
+      first = chunk;
+      if (!last) {
+        last = chunk;
+      }
+      start = sizeof(Chunk);
+    }
+    index = start + size;
+    return reinterpret_cast<char*>(first) + start;
+  }
+
+  void clear() {
+    if (first) {
+      std::lock_guard<std::mutex> lock(poolMutex);
+      last->next = pool;
+      pool = first;
+    }
+    for (auto* data : large) {
+      wasm::aligned_free(data);
+    }
+    first = last = nullptr;
+    index = CHUNK_SIZE;
+    large.clear();
+  }
+
+  // Take the other's memory, with what is allocated in it.
+  void take(BlockArena& other) {
+    if (other.first) {
+      other.last->next = first;
+      first = other.first;
+      if (!last) {
+        last = other.last;
+      }
+      index = other.index;
+    }
+    large.insert(large.end(), other.large.begin(), other.large.end());
+    other.first = other.last = nullptr;
+    other.index = CHUNK_SIZE;
+    other.large.clear();
+  }
+
+private:
+  static void* checked(size_t size) {
+    // aligned_alloc wants a multiple of the alignment.
+    size = (size + MixedArena::MAX_ALIGN - 1) & -MixedArena::MAX_ALIGN;
+    auto* data = wasm::aligned_malloc(MixedArena::MAX_ALIGN, size);
+    if (!data) {
+      abort();
+    }
+    return data;
+  }
+
+  static Chunk* takeChunk() {
+    if (!cache) {
+      std::lock_guard<std::mutex> lock(poolMutex);
+      if (!pool) {
+        auto* slab = static_cast<char*>(checked(SLAB_CHUNKS * CHUNK_SIZE));
+        for (size_t i = SLAB_CHUNKS; i-- > 0;) {
+          auto* chunk = reinterpret_cast<Chunk*>(slab + i * CHUNK_SIZE);
+          chunk->next = pool;
+          pool = chunk;
+        }
+      }
+      auto* end = cache = pool;
+      for (size_t i = 1; i < BATCH && end->next; i++) {
+        end = end->next;
+      }
+      pool = end->next;
+      end->next = nullptr;
+    }
+    auto* chunk = cache;
+    cache = chunk->next;
+    return chunk;
+  }
+};
+
+inline void* MixedArena::allocSpace(size_t size, size_t align) {
+  if (redirect.from == this) {
+    return redirect.to->alloc(size, align);
+  }
+  return allocOwnSpace(size, align);
+}
 
 //
 // A vector that allocates in an arena.

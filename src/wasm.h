@@ -2426,6 +2426,10 @@ public:
   // The body of the function
   Expression* body = nullptr;
 
+  // Where the body is, or part of it: the rest is in the module's allocator
+  // (see ir/function-arena.h). Shared as the body is when a Function is copied.
+  std::shared_ptr<BlockArena> arena;
+
   // local names. these are optional.
   std::unordered_map<Index, Name> localNames;
   std::unordered_map<Name, Index> localIndices;

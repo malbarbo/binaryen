@@ -392,6 +392,11 @@ private:
   // Whether this is a nested pass runner.
   bool isNested = false;
 
+  // Whether to free, after a function's passes, what they no longer use (see
+  // ir/function-arena.h). Set for the default optimizations, which keep no
+  // pointers into the functions.
+  bool compactFunctions = false;
+
   // Whether the passes we have added so far to be run (but not necessarily run
   // yet) have removed DWARF.
   bool addedPassesRemovedDWARF = false;
