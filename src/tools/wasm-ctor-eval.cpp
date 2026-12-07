@@ -306,6 +306,13 @@ static bool quiet = false;
 // canEval(), which is where the reasoning is.
 static bool flattenedMemory = true;
 
+// How many instructions evalling may execute before it gives up, or
+// ExpressionRunner::NO_LIMIT for no bound. Nothing here can time out, so a
+// caller that cannot afford an unbounded loop in a ctor has this instead.
+// Exceeding it is a host limit, which is to say it fails the ctor that ran
+// over -- see hostLimit() below -- rather than the process.
+static Index maxSteps = 0;
+
 struct CtorEvalExternalInterface : EvallingModuleRunner::ExternalInterface {
   Module* wasm;
   EvallingModuleRunner* instance;
@@ -1430,6 +1437,7 @@ void evalCtors(Module& wasm,
     // create an instance for evalling
     EvallingModuleRunner instance(
       wasm, &interface, interface.instanceInitialized, linkedInstances);
+    instance.setMaxSteps(maxSteps);
     instance.instantiate();
     interface.instanceInitialized = true;
     // go one by one, in order, until we fail
