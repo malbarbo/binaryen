@@ -36,17 +36,27 @@ namespace wasm {
 // Exported function to set the base and the limit.
 static Name SET_STACK_LIMITS("__set_stack_limits");
 
-static void
-importStackOverflowHandler(Module& module, Name name, Signature sig) {
-  ImportInfo info(module);
-
-  if (!info.getImportedFunction(ENV, name)) {
-    auto import =
-      Builder::makeFunction(name, Type(sig, NonNullable, Inexact), {});
-    import->module = ENV;
-    import->base = name;
-    module.addFunction(std::move(import));
+// The handler is "base" (imported from env) or "module.base". Returns the
+// name of the function to call.
+static Name importStackOverflowHandler(Module& module,
+                                       std::string handler,
+                                       Signature sig) {
+  Name importModule = ENV, base = handler;
+  if (auto dot = handler.find('.'); dot != std::string::npos) {
+    importModule = handler.substr(0, dot);
+    base = handler.substr(dot + 1);
   }
+
+  ImportInfo info(module);
+  if (auto* existing = info.getImportedFunction(importModule, base)) {
+    return existing->name;
+  }
+  auto import = Builder::makeFunction(Names::getValidFunctionName(module, base),
+                                      Type(sig, NonNullable, Inexact),
+                                      {});
+  import->module = importModule;
+  import->base = base;
+  return module.addFunction(std::move(import))->name;
 }
 
 static void addExportedFunction(Module& module,
@@ -88,7 +98,7 @@ struct EnforceStackLimits : public WalkerPass<PostWalker<EnforceStackLimits>> {
       handlerExpr =
         builder.makeCall(handler,
                          {builder.makeLocalGet(newSP, stackPointer->type)},
-                         stackPointer->type);
+                         Type::none);
     } else {
       handlerExpr = builder.makeUnreachable();
     }
@@ -144,9 +154,8 @@ struct StackCheck : public Pass {
     Name handler;
     auto handlerName = getArgumentOrDefault("stack-check-handler", "");
     if (handlerName != "") {
-      handler = handlerName;
-      importStackOverflowHandler(
-        *module, handler, Signature({stackPointer->type}, Type::none));
+      handler = importStackOverflowHandler(
+        *module, handlerName, Signature({stackPointer->type}, Type::none));
     }
 
     Builder builder(*module);
