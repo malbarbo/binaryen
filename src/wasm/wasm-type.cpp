@@ -166,6 +166,13 @@ public:
 namespace wasm {
 namespace {
 
+// TypeMemory's state: the chunks in use, the position in the last one, and what
+// was freed, by its size over 16.
+std::mutex typeMemoryMutex;
+size_t typeMemoryChunks = 0;
+size_t typeMemoryIndex = 0;
+void* typeMemoryFree[64];
+
 HeapType asHeapType(std::unique_ptr<HeapTypeInfo>& info) {
   return HeapType(uintptr_t(info.get()));
 }
@@ -397,19 +404,68 @@ HeapTypeInfo::~HeapTypeInfo() {
   WASM_UNREACHABLE("unexpected kind");
 }
 
+void* TypeMemory::allocate(size_t size) {
+  if (!Used) {
+    return ::operator new(size);
+  }
+  std::lock_guard<std::mutex> lock(typeMemoryMutex);
+  size = (size + 15) & -16;
+  assert(size / 16 < std::size(typeMemoryFree));
+  if (auto* ptr = typeMemoryFree[size / 16]) {
+    typeMemoryFree[size / 16] = *static_cast<void**>(ptr);
+    return ptr;
+  }
+  if (!typeMemoryChunks || typeMemoryIndex + size > ChunkSize) {
+    auto* chunk = typeMemoryChunks < MaxChunks
+                    ? static_cast<char*>(aligned_malloc(ChunkSize, ChunkSize))
+                    : nullptr;
+    if (!chunk) {
+      Fatal() << "out of memory for types";
+    }
+    *reinterpret_cast<uint32_t*>(chunk) = typeMemoryChunks;
+    // In the first one, the positions under First are the basic types.
+    typeMemoryIndex = typeMemoryChunks ? 16 : First;
+    chunks[typeMemoryChunks++] = chunk;
+  }
+  auto* ptr = chunks[typeMemoryChunks - 1] + typeMemoryIndex;
+  typeMemoryIndex += size;
+  return ptr;
+}
+
+void TypeMemory::deallocate(void* ptr, size_t size) {
+  if (!Used) {
+    ::operator delete(ptr);
+    return;
+  }
+  std::lock_guard<std::mutex> lock(typeMemoryMutex);
+  auto& free = typeMemoryFree[(size + 15) / 16];
+  *static_cast<void**>(ptr) = free;
+  free = ptr;
+}
+
 namespace {
+
+// A tuple that a Type can refer to.
+struct TupleInfo : Tuple {
+  TupleInfo(const Tuple& tuple) : Tuple(tuple) {}
+  TupleInfo(Tuple&& tuple) : Tuple(std::move(tuple)) {}
+  static void* operator new(size_t size) { return TypeMemory::allocate(size); }
+  static void operator delete(void* ptr, size_t size) {
+    TypeMemory::deallocate(ptr, size);
+  }
+};
 
 struct TupleStore {
   std::recursive_mutex mutex;
 
   // Track unique_ptrs for constructed tuples to avoid leaks.
-  std::vector<std::unique_ptr<Tuple>> constructedTuples;
+  std::vector<std::unique_ptr<TupleInfo>> constructedTuples;
 
   // Maps from constructed tuples to their canonical Type IDs.
   std::unordered_map<std::reference_wrapper<const Tuple>, uintptr_t> typeIDs;
 
   Type insert(const Tuple& info) { return doInsert(info); }
-  Type insert(std::unique_ptr<Tuple>&& info) { return doInsert(info); }
+  Type insert(std::unique_ptr<TupleInfo>&& info) { return doInsert(info); }
   bool hasCanonical(const Tuple& info, Tuple& canonical);
 
   void clear() {
@@ -422,15 +478,15 @@ private:
     const Tuple& tuple = [&]() {
       if constexpr (std::is_same_v<Ref, const Tuple>) {
         return tupleRef;
-      } else if constexpr (std::is_same_v<Ref, std::unique_ptr<Tuple>>) {
+      } else if constexpr (std::is_same_v<Ref, std::unique_ptr<TupleInfo>>) {
         return *tupleRef;
       }
     }();
 
-    auto getPtr = [&]() -> std::unique_ptr<Tuple> {
+    auto getPtr = [&]() -> std::unique_ptr<TupleInfo> {
       if constexpr (std::is_same_v<Ref, const Tuple>) {
-        return std::make_unique<Tuple>(tupleRef);
-      } else if constexpr (std::is_same_v<Ref, std::unique_ptr<Tuple>>) {
+        return std::make_unique<TupleInfo>(tupleRef);
+      } else if constexpr (std::is_same_v<Ref, std::unique_ptr<TupleInfo>>) {
         return std::move(tupleRef);
       }
     };

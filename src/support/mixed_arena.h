@@ -306,7 +306,7 @@ inline void* MixedArena::allocSpace(size_t size, size_t align) {
 template<typename SubType, typename T> class ArenaVectorBase {
 protected:
   T* data = nullptr;
-  size_t usedElements = 0, allocatedElements = 0;
+  uint32_t usedElements = 0, allocatedElements = 0;
 
   void reallocate(size_t size) {
     T* old = data;

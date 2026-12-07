@@ -82,6 +82,55 @@ using HeapTypeNameGenerator = std::function<TypeNames(HeapType)>;
 // HeapType.
 using TypeID = uint64_t;
 
+// Where the HeapTypeInfos and the tuples live on 64-bit hosts: chunks listed in
+// a table, so that 32 bits say where one is, and Type, of which each Expression
+// has one, is that small. IDs under First are those of the basic types, the
+// same in 32 bits and in 64.
+struct TypeMemory {
+  static constexpr bool Used = sizeof(uintptr_t) > sizeof(uint32_t);
+  static constexpr TypeID First = 4096;
+
+  static void* allocate(size_t size);
+  static void deallocate(void* ptr, size_t size);
+
+  static constexpr uint32_t pack(TypeID id) {
+    if (!Used || id < First) {
+      return id;
+    }
+    return packPointer(id);
+  }
+  static constexpr TypeID unpack(uint32_t packed) {
+    if (!Used || packed < First) {
+      return packed;
+    }
+    return unpackPointer(packed);
+  }
+
+private:
+  static constexpr size_t ChunkBits = 20;
+  static constexpr size_t ChunkSize = size_t(1) << ChunkBits;
+  static constexpr size_t MaxChunks = size_t(1) << (32 - ChunkBits);
+
+  // Each starts with its index.
+  static inline char* chunks[MaxChunks];
+
+  static uint32_t packPointer(TypeID id) {
+    // The C API's BinaryenTypeAuto.
+    if (id == TypeID(uintptr_t(-1))) {
+      return uint32_t(-1);
+    }
+    auto offset = id & (ChunkSize - 1);
+    auto index = *reinterpret_cast<uint32_t*>(uintptr_t(id - offset));
+    return (index << ChunkBits) | offset;
+  }
+  static TypeID unpackPointer(uint32_t packed) {
+    if (packed == uint32_t(-1)) {
+      return uintptr_t(-1);
+    }
+    return uintptr_t(chunks[packed >> ChunkBits]) + (packed & (ChunkSize - 1));
+  }
+};
+
 // The number of HeapType children is typically small (1 for an array, and for
 // a struct, in practice <=4 is common).
 using HeapTypeChildren = SmallVector<HeapType, 4>;
@@ -297,9 +346,9 @@ class Type {
   // nullable and bit 2 set iff the reference type is exact.
   //
   // Since `Type` is really just a single integer, it should be passed by value.
-  // This is a uintptr_t rather than a TypeID (uint64_t) to save memory on
-  // 32-bit platforms.
-  uintptr_t id;
+  // This is a TypeID packed in 32 bits (see TypeMemory) to save memory. The low
+  // bits are the same.
+  uint32_t id;
 
   static constexpr int TupleMask = 1 << 0;
   static constexpr int NullMask = 1 << 1;
@@ -328,7 +377,7 @@ public:
   constexpr Type(BasicType id) : id(id) {}
 
   // But converting raw TypeID is more dangerous, so make it explicit
-  explicit constexpr Type(TypeID id) : id(id) {}
+  explicit constexpr Type(TypeID id) : id(TypeMemory::pack(id)) {}
 
   // Construct tuple from a list of single types
   Type(std::initializer_list<Type>);
@@ -389,7 +438,7 @@ public:
   bool isTuple() const { return !isBasic() && (id & TupleMask); }
   const Tuple& getTuple() const {
     assert(isTuple());
-    return *(Tuple*)(id & ~TupleMask);
+    return *(Tuple*)uintptr_t(getID() & ~TypeID(TupleMask));
   }
 
   bool isRef() const { return !isBasic() && !(id & TupleMask); }
@@ -401,7 +450,7 @@ public:
   bool isInexact() const { return isRef() && !isExact(); }
   HeapType getHeapType() const {
     assert(isRef());
-    HeapType masked(id & ~NullMask);
+    HeapType masked(getID() & ~TypeID(NullMask));
     // Avoid masking off the shared bit on basic heap types.
     if (!masked.isBasic()) {
       masked = HeapType(masked.id & ~ExactMask);
@@ -473,7 +522,7 @@ public:
   bool hasVector() { return hasPredicate<&Type::isVector>(); }
   bool hasRef() { return hasPredicate<&Type::isRef>(); }
 
-  constexpr TypeID getID() const { return id; }
+  constexpr TypeID getID() const { return TypeMemory::unpack(id); }
   constexpr BasicType getBasic() const {
     assert(isBasic() && "Basic type expected");
     return static_cast<BasicType>(id);
@@ -1128,6 +1177,11 @@ std::ostream& operator<<(std::ostream&, const TypeBuilder::ErrorReason&);
 using RecGroupInfo = std::vector<HeapType>;
 
 struct HeapTypeInfo {
+  static void* operator new(size_t size) { return TypeMemory::allocate(size); }
+  static void operator delete(void* ptr, size_t size) {
+    TypeMemory::deallocate(ptr, size);
+  }
+
   using type_t = HeapType;
   // Used in assertions to ensure that temporary types don't leak into the
   // global store.
