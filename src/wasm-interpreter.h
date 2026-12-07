@@ -610,6 +610,11 @@ public:
   // would have to be threaded through every subclass down to ModuleRunner.
   void setMaxSteps(Index value) { maxSteps = value; }
 
+  // The instructions executed so far, for a caller that replaces this runner
+  // with another and wants the bound to stay one over both.
+  Index getSteps() const { return steps; }
+  void setSteps(Index value) { steps = value; }
+
   Flow visit(Expression* curr) {
 #if WASM_INTERPRETER_DEBUG
     std::cout << indent() << "visit(" << getExpressionName(curr) << ")\n";
