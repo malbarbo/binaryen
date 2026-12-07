@@ -2,37 +2,24 @@
 ;; RUN: wasm-ctor-eval %s --ctors=test --kept-exports=test --quiet -all -S -o - | filecheck %s
 
 (module
-  ;; CHECK:      (type $0 (func))
-
-  ;; CHECK:      (memory $0 1)
   (memory $0 1)
   (data (i32.const 0) "__________")
   (data (i32.const 20) "__________")
 
-  ;; CHECK:      (data $0 (i32.const 0) "__________")
-
-  ;; CHECK:      (data $1 (i32.const 20) "__________")
-
-  ;; CHECK:      (export "test" (func $test))
-
-  ;; CHECK:      (func $test (type $0)
-  ;; CHECK-NEXT:  (i32.store8
-  ;; CHECK-NEXT:   (i32.const 4)
-  ;; CHECK-NEXT:   (i32.const 100)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (data.drop $1)
-  ;; CHECK-NEXT: )
   (func $test (export "test")
-    ;; A store that can be evalled, but we do not do so because of the
-    ;; instruction after us.
+    ;; Both are evalled, though the drop keeps memory from being flattened.
     (i32.store8
       (i32.const 4)
       (i32.const 100)
     )
 
-    ;; A memory init cannot be evalled since ctor-eval flattens memory segments
-    ;; atm. In fact the module would not validate as we refer to segment 1 here
-    ;; but after flattening only segment 0 exists.
     (data.drop 1)
   )
 )
+;; CHECK:      (type $0 (func))
+
+;; CHECK:      (export "test" (func $test_1))
+
+;; CHECK:      (func $test_1 (type $0)
+;; CHECK-NEXT:  (nop)
+;; CHECK-NEXT: )

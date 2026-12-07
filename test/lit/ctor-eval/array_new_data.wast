@@ -9,7 +9,6 @@
 
  ;; CHECK:      (memory $0 16 17 shared)
  (memory $0 16 17 shared)
- ;; CHECK:      (data $0 (i32.const 40) "")
  (data $0 (i32.const 40) "")
  ;; CHECK:      (data $1 (i32.const 0) "")
  (data $1 (i32.const 0) "")
@@ -25,9 +24,8 @@
  ;; CHECK-NEXT:  )
  ;; CHECK-NEXT: )
  (func $test (export "test")
-  ;; An array.new_data cannot be evalled since ctor-eval flattens memory segments
-  ;; atm. In fact the module would not validate as we refer to segment 1 here
-  ;; but after flattening only segment 0 exists.
+  ;; The array.new_data keeps memory from being flattened, and is out of the
+  ;; segment's bounds, so it is not evalled.
   (drop
    (array.new_data $"[i8]" $1
     (i32.const 16)
