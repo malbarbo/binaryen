@@ -20,9 +20,6 @@
 #ifdef __linux__
 #include <unistd.h>
 #endif
-#ifdef __GLIBC__
-#include <malloc.h>
-#endif
 
 #include "ir/function-arena.h"
 #include "ir/hashed.h"
@@ -987,13 +984,6 @@ void PassRunner::run() {
           });
         }
         ThreadPool::get()->work(doWorkers);
-#ifdef __GLIBC__
-        // glibc keeps in each thread's heap what the passes freed there, which
-        // the other threads do not use.
-        if (compactFunctions) {
-          malloc_trim(0);
-        }
-#endif
       }
       stack.clear();
     };
