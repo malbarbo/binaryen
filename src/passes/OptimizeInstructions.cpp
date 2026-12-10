@@ -1908,9 +1908,21 @@ struct OptimizeInstructions
     replaceCurrent(rep);
   }
 
+  // An ordered access of an unshared type is left as it is: jwonder's workers
+  // share the heap over degc, so another thread can see it (see
+  // orderedUnshared in effects.h). Upstream relaxes it, or lowers an RMW to a
+  // get and a set, which would break every lock.
+  static bool orderedUnshared(Expression* ref, MemoryOrder order) {
+    return order != MemoryOrder::Unordered && ref->type.isRef() &&
+           !ref->type.getHeapType().isShared();
+  }
+
   void visitStructGet(StructGet* curr) {
     skipNonNullCast(curr->ref, curr);
     trapOnNull(curr, curr->ref);
+    if (orderedUnshared(curr->ref, curr->order)) {
+      return;
+    }
     // Relax acquire loads of unshared fields to unordered because they cannot
     // synchronize with other threads.
     // TODO: Relax all other memory orderings as well.
@@ -1923,6 +1935,9 @@ struct OptimizeInstructions
   void visitStructSet(StructSet* curr) {
     skipNonNullCast(curr->ref, curr);
     if (trapOnNull(curr, curr->ref)) {
+      return;
+    }
+    if (orderedUnshared(curr->ref, curr->order)) {
       return;
     }
 
@@ -1947,6 +1962,9 @@ struct OptimizeInstructions
   void visitStructRMW(StructRMW* curr) {
     skipNonNullCast(curr->ref, curr);
     if (trapOnNull(curr, curr->ref)) {
+      return;
+    }
+    if (orderedUnshared(curr->ref, curr->order)) {
       return;
     }
 
@@ -2074,6 +2092,9 @@ struct OptimizeInstructions
   void visitStructCmpxchg(StructCmpxchg* curr) {
     skipNonNullCast(curr->ref, curr);
     if (trapOnNull(curr, curr->ref)) {
+      return;
+    }
+    if (orderedUnshared(curr->ref, curr->order)) {
       return;
     }
 

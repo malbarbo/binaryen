@@ -54,7 +54,7 @@
   )
 
   ;; CHECK:      (func $get-acqrel-unshared (type $2) (result i32)
-  ;; CHECK-NEXT:  (struct.get $unshared 0
+  ;; CHECK-NEXT:  (struct.atomic.get acqrel $unshared 0
   ;; CHECK-NEXT:   (struct.new_default $unshared)
   ;; CHECK-NEXT:  )
   ;; CHECK-NEXT: )
@@ -129,7 +129,7 @@
   )
 
   ;; CHECK:      (func $set-acqrel-unshared (type $3)
-  ;; CHECK-NEXT:  (struct.set $unshared 0
+  ;; CHECK-NEXT:  (struct.atomic.set acqrel $unshared 0
   ;; CHECK-NEXT:   (struct.new_default $unshared)
   ;; CHECK-NEXT:   (i32.const 0)
   ;; CHECK-NEXT:  )
