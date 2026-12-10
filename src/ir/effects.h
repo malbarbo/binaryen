@@ -36,7 +36,9 @@ class EffectAnalyzer {
 public:
   EffectAnalyzer(const PassOptions& passOptions, const Module& module)
     : ignoreImplicitTraps(passOptions.ignoreImplicitTraps),
-      trapsNeverHappen(passOptions.trapsNeverHappen), branchesOut(false),
+      trapsNeverHappen(passOptions.trapsNeverHappen),
+      orderedWrites(passOptions.arguments.contains("ordered-writes")),
+      branchesOut(false),
       calls(false), readsMemory(false), writesMemory(false),
       readsSharedMemory(false), writesSharedMemory(false), readsTable(false),
       writesTable(false), readsMutableStruct(false), writesStruct(false),
@@ -61,6 +63,11 @@ public:
 
   bool ignoreImplicitTraps : 1;
   bool trapsNeverHappen : 1;
+  // Plain writes of structs, arrays and globals keep their order among
+  // themselves (--pass-arg=ordered-writes). jwonder's workers share the heap
+  // over degc, and another thread must not see an object published before
+  // its fields are written.
+  bool orderedWrites : 1;
 
   // Definitely branches out of this expression, or does a return, etc.
   // breakTargets tracks individual targets, which we may eventually see are
@@ -240,6 +247,11 @@ public:
   }
 
   // Changes something in globally-stored state.
+  bool writesHeapOrGlobal() const {
+    return globalsWritten.size() || writesStruct || writesSharedStruct ||
+           writesArray || writesSharedArray;
+  }
+
   bool writesGlobalState() const {
     return globalsWritten.size() || writesMemory || writesSharedMemory ||
            writesTable || writesStruct || writesSharedStruct || writesArray ||
@@ -360,6 +372,9 @@ public:
         ((other.writesSharedArray || other.calls) && accessesSharedArray())) {
       return true;
     }
+    if (orderedWrites && writesHeapOrGlobal() && other.writesHeapOrGlobal()) {
+      return true;
+    }
     // Cannot reorder anything before dangling pops.
     if (danglingPop) {
       return true;
@@ -476,6 +491,7 @@ public:
     trap = trap || other.trap;
     implicitTrap = implicitTrap || other.implicitTrap;
     trapsNeverHappen = trapsNeverHappen || other.trapsNeverHappen;
+    orderedWrites = orderedWrites || other.orderedWrites;
     throws_ = throws_ || other.throws_;
     danglingPop = danglingPop || other.danglingPop;
     mayNotReturn = mayNotReturn || other.mayNotReturn;
