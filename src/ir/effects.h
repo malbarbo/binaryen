@@ -634,6 +634,19 @@ private:
       }
     }
 
+    // An ordered access of an unshared type is one whose order another thread
+    // still sees, when the program is run on threads that share its heap
+    // through a means the type system does not record (jwonder's workers, over
+    // degc). Without this, such an access is given no order at all: it is
+    // moved past the global writes around it, and deleted when its value is
+    // dropped. It is treated as a call, which orders it against every access
+    // of global state and keeps it, without the throw a call adds.
+    void orderedUnshared(MemoryOrder order) {
+      if (order != MemoryOrder::Unordered) {
+        parent.calls = true;
+      }
+    }
+
     void readsStruct(HeapType type, Index index, MemoryOrder order) {
       assert(type.isStruct());
       if (type.getStruct().fields[index].mutable_ == Mutable) {
@@ -642,6 +655,7 @@ private:
           parent.readOrder = std::max(parent.readOrder, order);
         } else {
           parent.readsMutableStruct = true;
+          orderedUnshared(order);
         }
       }
     }
@@ -653,6 +667,7 @@ private:
         parent.writeOrder = std::max(parent.writeOrder, order);
       } else {
         parent.writesStruct = true;
+        orderedUnshared(order);
       }
     }
 
@@ -664,6 +679,7 @@ private:
           parent.readOrder = std::max(parent.readOrder, order);
         } else {
           parent.readsMutableArray = true;
+          orderedUnshared(order);
         }
       }
     }
@@ -675,6 +691,7 @@ private:
         parent.writeOrder = std::max(parent.writeOrder, order);
       } else {
         parent.writesArray = true;
+        orderedUnshared(order);
       }
     }
 
@@ -854,6 +871,8 @@ private:
       parent.readsSharedMutableArray = true;
       parent.writesSharedArray = true;
       parent.readOrder = parent.writeOrder = MemoryOrder::SeqCst;
+      // And it orders the unshared accesses too (see orderedUnshared).
+      parent.calls = true;
     }
     void visitPause(Pause* curr) {
       // We don't want this to be moved out of loops, but it doesn't otherwises

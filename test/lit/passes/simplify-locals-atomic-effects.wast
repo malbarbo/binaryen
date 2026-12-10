@@ -60,12 +60,14 @@
 
   ;; CHECK:      (func $memory.size-shared-unshared (type $5) (param $unshared (ref null $unshared-struct)) (result i32)
   ;; CHECK-NEXT:  (local $x i32)
-  ;; CHECK-NEXT:  (nop)
+  ;; CHECK-NEXT:  (local.set $x
+  ;; CHECK-NEXT:   (memory.size $shared)
+  ;; CHECK-NEXT:  )
   ;; CHECK-NEXT:  (struct.atomic.set $unshared-struct 0
   ;; CHECK-NEXT:   (local.get $unshared)
   ;; CHECK-NEXT:   (i32.const 0)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (memory.size $shared)
+  ;; CHECK-NEXT:  (local.get $x)
   ;; CHECK-NEXT: )
   (func $memory.size-shared-unshared (param $unshared (ref null $unshared-struct)) (result i32)
     (local $x i32)
@@ -80,12 +82,14 @@
 
   ;; CHECK:      (func $memory.size-unshared-unshared (type $5) (param $unshared (ref null $unshared-struct)) (result i32)
   ;; CHECK-NEXT:  (local $x i32)
-  ;; CHECK-NEXT:  (nop)
+  ;; CHECK-NEXT:  (local.set $x
+  ;; CHECK-NEXT:   (memory.size $unshared)
+  ;; CHECK-NEXT:  )
   ;; CHECK-NEXT:  (struct.atomic.set $unshared-struct 0
   ;; CHECK-NEXT:   (local.get $unshared)
   ;; CHECK-NEXT:   (i32.const 0)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (memory.size $unshared)
+  ;; CHECK-NEXT:  (local.get $x)
   ;; CHECK-NEXT: )
   (func $memory.size-unshared-unshared (param $unshared (ref null $unshared-struct)) (result i32)
     (local $x i32)

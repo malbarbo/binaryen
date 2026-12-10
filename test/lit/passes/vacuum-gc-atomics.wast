@@ -6,6 +6,8 @@
 ;; RUN: wasm-opt %s -all --vacuum -S -o - | filecheck %s
 
 (module
+  ;; CHECK:      (type $unshared (struct (field (mut i32))))
+
   ;; CHECK:      (type $shared (shared (struct (field (mut i32)))))
   (type $shared (shared (struct (field (mut i32)))))
   (type $unshared (struct (field (mut i32))))
@@ -45,7 +47,11 @@
   )
 
   ;; CHECK:      (func $get-seqcst-unshared (type $0)
-  ;; CHECK-NEXT:  (nop)
+  ;; CHECK-NEXT:  (drop
+  ;; CHECK-NEXT:   (struct.atomic.get $unshared 0
+  ;; CHECK-NEXT:    (struct.new_default $unshared)
+  ;; CHECK-NEXT:   )
+  ;; CHECK-NEXT:  )
   ;; CHECK-NEXT: )
   (func $get-seqcst-unshared
     (drop
@@ -83,7 +89,11 @@
 
 
   ;; CHECK:      (func $get-acqrel-unshared (type $0)
-  ;; CHECK-NEXT:  (nop)
+  ;; CHECK-NEXT:  (drop
+  ;; CHECK-NEXT:   (struct.atomic.get acqrel $unshared 0
+  ;; CHECK-NEXT:    (struct.new_default $unshared)
+  ;; CHECK-NEXT:   )
+  ;; CHECK-NEXT:  )
   ;; CHECK-NEXT: )
   (func $get-acqrel-unshared
     (drop
