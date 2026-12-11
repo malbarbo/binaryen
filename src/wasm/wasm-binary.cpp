@@ -2211,10 +2211,13 @@ void WasmBinaryReader::preScan() {
           sectionName == Annotations::JSCalledHint ||
           sectionName == Annotations::IdempotentHint ||
           sectionName == Annotations::ToolchainInlineHint) {
-        // Code annotations require code locations.
+        // Code annotations require code locations, unless every hint is a
+        // function's own, at offset 0, which is read without one.
         // TODO: We could note which functions require code locations, as an
         //       optimization.
-        needCodeLocations = true;
+        if (!needCodeLocations && hintsNeedCodeLocations(oldPos + payloadLen)) {
+          needCodeLocations = true;
+        }
       } else if (DWARF && Debug::isDWARFSection(sectionName)) {
         // DWARF sections contain code offsets.
         needCodeLocations = true;
@@ -2239,6 +2242,53 @@ void WasmBinaryReader::preScan() {
 
   // Reset.
   pos = 0;
+}
+
+bool WasmBinaryReader::hintsNeedCodeLocations(size_t end) {
+  // Every code annotation section has the same layout: a count of functions,
+  // and per function its index and a count of hints, each an offset, a size
+  // and that many bytes. Walk it, bounded by the section's end, and answer
+  // whether any hint is at an expression, not at offset 0. Anything that
+  // cannot be read answers yes, so that the section is then read as before
+  // and fails as before.
+  size_t at = pos;
+  bool bad = false;
+  auto leb = [&]() -> uint32_t {
+    uint32_t value = 0;
+    for (int shift = 0; shift < 35; shift += 7) {
+      if (at >= end) {
+        bad = true;
+        return 0;
+      }
+      uint8_t byte = input[at++];
+      if (shift == 28 && (byte & 0xf0)) {
+        bad = true;
+        return 0;
+      }
+      value |= uint32_t(byte & 0x7f) << shift;
+      if (!(byte & 0x80)) {
+        return value;
+      }
+    }
+    bad = true;
+    return 0;
+  };
+  auto numFuncs = leb();
+  for (uint32_t i = 0; i < numFuncs && !bad; i++) {
+    leb(); // the function's index, checked when the section is read
+    auto numHints = leb();
+    for (uint32_t hint = 0; hint < numHints && !bad; hint++) {
+      if (leb() != 0) {
+        return true;
+      }
+      auto size = leb();
+      if (bad || size > end - at) {
+        return true;
+      }
+      at += size;
+    }
+  }
+  return bad || at != end;
 }
 
 void WasmBinaryReader::read() {
