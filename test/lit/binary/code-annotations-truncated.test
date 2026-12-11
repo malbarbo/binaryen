@@ -1,0 +1,10 @@
+;; A code annotation section of function hints whose last hint runs past the
+;; section's end is read as any code annotation section is, and fails as it
+;; does.
+
+;; RUN: not wasm-opt %s.wasm -all -o /dev/null 2>&1 | filecheck %s
+
+;; The section: one function, $1, with one hint at offset 0 of size 1, and
+;; the section ends before the hint's byte.
+
+;; CHECK: parse exception: bad BranchHint section size

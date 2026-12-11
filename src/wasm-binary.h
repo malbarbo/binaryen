@@ -1835,6 +1835,10 @@ private:
   // needCodeLocations.
   void preScan();
 
+  // Whether the code annotation section from pos to end has a hint that is
+  // not at offset 0, or cannot be read; such a hint needs code locations.
+  bool hintsNeedCodeLocations(size_t end);
+
   // Internal helper for reading a code annotation section for a hint that is
   // expression offset based. Receives the section name, payload length of the
   // section and a function to read a single hint (receiving the annotation to
