@@ -353,6 +353,12 @@ struct Precompute
         curr->is<Loop>()) {
       return;
     }
+    // A fence computes nothing, and the interpreter runs it as nothing, but it
+    // orders the accesses around it for other threads (see orderedUnshared in
+    // effects.h): it is never a nop.
+    if (curr->is<AtomicFence>()) {
+      return;
+    }
     // Breaks with conditions can be simplified, but unconditional ones are like
     // returns, and we cannot improve.
     if (auto* br = curr->dynCast<Break>()) {

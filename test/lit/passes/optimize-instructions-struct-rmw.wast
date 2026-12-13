@@ -694,13 +694,9 @@
   )
 
   ;; CHECK:      (func $rmw-add-i32-unshared-ident (type $22) (param $0 (ref null $unshared-i32)) (result i32)
-  ;; CHECK-NEXT:  (struct.atomic.get $unshared-i32 0
-  ;; CHECK-NEXT:   (block (result (ref null $unshared-i32))
-  ;; CHECK-NEXT:    (drop
-  ;; CHECK-NEXT:     (i32.const 0)
-  ;; CHECK-NEXT:    )
-  ;; CHECK-NEXT:    (local.get $0)
-  ;; CHECK-NEXT:   )
+  ;; CHECK-NEXT:  (struct.atomic.rmw.add $unshared-i32 0
+  ;; CHECK-NEXT:   (local.get $0)
+  ;; CHECK-NEXT:   (i32.const 0)
   ;; CHECK-NEXT:  )
   ;; CHECK-NEXT: )
   (func $rmw-add-i32-unshared-ident (param (ref null $unshared-i32)) (result i32)
@@ -713,18 +709,10 @@
   )
 
   ;; CHECK:      (func $cmpxchg-i32-unshared-ident (type $22) (param $0 (ref null $unshared-i32)) (result i32)
-  ;; CHECK-NEXT:  (struct.atomic.get $unshared-i32 0
-  ;; CHECK-NEXT:   (block (result (ref null $unshared-i32))
-  ;; CHECK-NEXT:    (block
-  ;; CHECK-NEXT:     (drop
-  ;; CHECK-NEXT:      (i32.const 0)
-  ;; CHECK-NEXT:     )
-  ;; CHECK-NEXT:     (drop
-  ;; CHECK-NEXT:      (i32.const 0)
-  ;; CHECK-NEXT:     )
-  ;; CHECK-NEXT:    )
-  ;; CHECK-NEXT:    (local.get $0)
-  ;; CHECK-NEXT:   )
+  ;; CHECK-NEXT:  (struct.atomic.rmw.cmpxchg $unshared-i32 0
+  ;; CHECK-NEXT:   (local.get $0)
+  ;; CHECK-NEXT:   (i32.const 0)
+  ;; CHECK-NEXT:   (i32.const 0)
   ;; CHECK-NEXT:  )
   ;; CHECK-NEXT: )
   (func $cmpxchg-i32-unshared-ident (param (ref null $unshared-i32)) (result i32)
@@ -737,28 +725,10 @@
   )
 
   ;; CHECK:      (func $rmw-add-i32-lower (type $22) (param $0 (ref null $unshared-i32)) (result i32)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i32))
-  ;; CHECK-NEXT:  (local $2 i32)
-  ;; CHECK-NEXT:  (local $3 i32)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.add $unshared-i32 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i32.const 1)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
-  ;; CHECK-NEXT:   (struct.get $unshared-i32 0
-  ;; CHECK-NEXT:    (local.get $1)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (struct.set $unshared-i32 0
-  ;; CHECK-NEXT:   (local.get $1)
-  ;; CHECK-NEXT:   (i32.add
-  ;; CHECK-NEXT:    (local.get $3)
-  ;; CHECK-NEXT:    (local.get $2)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $3)
   ;; CHECK-NEXT: )
   (func $rmw-add-i32-lower (param (ref null $unshared-i32)) (result i32)
     (struct.atomic.rmw.add $unshared-i32 0
@@ -768,28 +738,10 @@
   )
 
   ;; CHECK:      (func $rmw-sub-i32-lower (type $22) (param $0 (ref null $unshared-i32)) (result i32)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i32))
-  ;; CHECK-NEXT:  (local $2 i32)
-  ;; CHECK-NEXT:  (local $3 i32)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.sub $unshared-i32 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i32.const 1)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
-  ;; CHECK-NEXT:   (struct.get $unshared-i32 0
-  ;; CHECK-NEXT:    (local.get $1)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (struct.set $unshared-i32 0
-  ;; CHECK-NEXT:   (local.get $1)
-  ;; CHECK-NEXT:   (i32.sub
-  ;; CHECK-NEXT:    (local.get $3)
-  ;; CHECK-NEXT:    (local.get $2)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $3)
   ;; CHECK-NEXT: )
   (func $rmw-sub-i32-lower (param (ref null $unshared-i32)) (result i32)
     (struct.atomic.rmw.sub $unshared-i32 0
@@ -799,28 +751,10 @@
   )
 
   ;; CHECK:      (func $rmw-and-i32-lower (type $22) (param $0 (ref null $unshared-i32)) (result i32)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i32))
-  ;; CHECK-NEXT:  (local $2 i32)
-  ;; CHECK-NEXT:  (local $3 i32)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.and $unshared-i32 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i32.const 1)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
-  ;; CHECK-NEXT:   (struct.get $unshared-i32 0
-  ;; CHECK-NEXT:    (local.get $1)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (struct.set $unshared-i32 0
-  ;; CHECK-NEXT:   (local.get $1)
-  ;; CHECK-NEXT:   (i32.and
-  ;; CHECK-NEXT:    (local.get $3)
-  ;; CHECK-NEXT:    (local.get $2)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $3)
   ;; CHECK-NEXT: )
   (func $rmw-and-i32-lower (param (ref null $unshared-i32)) (result i32)
     (struct.atomic.rmw.and $unshared-i32 0
@@ -830,28 +764,10 @@
   )
 
   ;; CHECK:      (func $rmw-or-i32-lower (type $22) (param $0 (ref null $unshared-i32)) (result i32)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i32))
-  ;; CHECK-NEXT:  (local $2 i32)
-  ;; CHECK-NEXT:  (local $3 i32)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.or $unshared-i32 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i32.const 1)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
-  ;; CHECK-NEXT:   (struct.get $unshared-i32 0
-  ;; CHECK-NEXT:    (local.get $1)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (struct.set $unshared-i32 0
-  ;; CHECK-NEXT:   (local.get $1)
-  ;; CHECK-NEXT:   (i32.or
-  ;; CHECK-NEXT:    (local.get $3)
-  ;; CHECK-NEXT:    (local.get $2)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $3)
   ;; CHECK-NEXT: )
   (func $rmw-or-i32-lower (param (ref null $unshared-i32)) (result i32)
     (struct.atomic.rmw.or $unshared-i32 0
@@ -861,28 +777,10 @@
   )
 
   ;; CHECK:      (func $rmw-xor-i32-lower (type $22) (param $0 (ref null $unshared-i32)) (result i32)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i32))
-  ;; CHECK-NEXT:  (local $2 i32)
-  ;; CHECK-NEXT:  (local $3 i32)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.xor $unshared-i32 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i32.const 1)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
-  ;; CHECK-NEXT:   (struct.get $unshared-i32 0
-  ;; CHECK-NEXT:    (local.get $1)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (struct.set $unshared-i32 0
-  ;; CHECK-NEXT:   (local.get $1)
-  ;; CHECK-NEXT:   (i32.xor
-  ;; CHECK-NEXT:    (local.get $3)
-  ;; CHECK-NEXT:    (local.get $2)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $3)
   ;; CHECK-NEXT: )
   (func $rmw-xor-i32-lower (param (ref null $unshared-i32)) (result i32)
     (struct.atomic.rmw.xor $unshared-i32 0
@@ -892,25 +790,10 @@
   )
 
   ;; CHECK:      (func $rmw-xchg-i32-lower (type $22) (param $0 (ref null $unshared-i32)) (result i32)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i32))
-  ;; CHECK-NEXT:  (local $2 i32)
-  ;; CHECK-NEXT:  (local $3 i32)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.xchg $unshared-i32 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i32.const 1)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
-  ;; CHECK-NEXT:   (struct.get $unshared-i32 0
-  ;; CHECK-NEXT:    (local.get $1)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (struct.set $unshared-i32 0
-  ;; CHECK-NEXT:   (local.get $1)
-  ;; CHECK-NEXT:   (local.get $2)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $3)
   ;; CHECK-NEXT: )
   (func $rmw-xchg-i32-lower (param (ref null $unshared-i32)) (result i32)
     (struct.atomic.rmw.xchg $unshared-i32 0
@@ -920,36 +803,11 @@
   )
 
   ;; CHECK:      (func $cmpxchg-i32-lower (type $22) (param $0 (ref null $unshared-i32)) (result i32)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i32))
-  ;; CHECK-NEXT:  (local $2 i32)
-  ;; CHECK-NEXT:  (local $3 i32)
-  ;; CHECK-NEXT:  (local $4 i32)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.cmpxchg $unshared-i32 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i32.const 1)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
   ;; CHECK-NEXT:   (i32.const 2)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (if
-  ;; CHECK-NEXT:   (i32.eq
-  ;; CHECK-NEXT:    (local.tee $4
-  ;; CHECK-NEXT:     (struct.get $unshared-i32 0
-  ;; CHECK-NEXT:      (local.get $1)
-  ;; CHECK-NEXT:     )
-  ;; CHECK-NEXT:    )
-  ;; CHECK-NEXT:    (local.get $2)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:   (then
-  ;; CHECK-NEXT:    (struct.set $unshared-i32 0
-  ;; CHECK-NEXT:     (local.get $1)
-  ;; CHECK-NEXT:     (local.get $3)
-  ;; CHECK-NEXT:    )
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $4)
   ;; CHECK-NEXT: )
   (func $cmpxchg-i32-lower (param (ref null $unshared-i32)) (result i32)
     (struct.atomic.rmw.cmpxchg $unshared-i32 0
@@ -960,28 +818,10 @@
   )
 
   ;; CHECK:      (func $rmw-add-i64-lower (type $23) (param $0 (ref null $unshared-i64)) (result i64)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i64))
-  ;; CHECK-NEXT:  (local $2 i64)
-  ;; CHECK-NEXT:  (local $3 i64)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.add $unshared-i64 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i64.const 1)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
-  ;; CHECK-NEXT:   (struct.get $unshared-i64 0
-  ;; CHECK-NEXT:    (local.get $1)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (struct.set $unshared-i64 0
-  ;; CHECK-NEXT:   (local.get $1)
-  ;; CHECK-NEXT:   (i64.add
-  ;; CHECK-NEXT:    (local.get $3)
-  ;; CHECK-NEXT:    (local.get $2)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $3)
   ;; CHECK-NEXT: )
   (func $rmw-add-i64-lower (param (ref null $unshared-i64)) (result i64)
     (struct.atomic.rmw.add $unshared-i64 0
@@ -991,28 +831,10 @@
   )
 
   ;; CHECK:      (func $rmw-sub-i64-lower (type $23) (param $0 (ref null $unshared-i64)) (result i64)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i64))
-  ;; CHECK-NEXT:  (local $2 i64)
-  ;; CHECK-NEXT:  (local $3 i64)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.sub $unshared-i64 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i64.const 1)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
-  ;; CHECK-NEXT:   (struct.get $unshared-i64 0
-  ;; CHECK-NEXT:    (local.get $1)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (struct.set $unshared-i64 0
-  ;; CHECK-NEXT:   (local.get $1)
-  ;; CHECK-NEXT:   (i64.sub
-  ;; CHECK-NEXT:    (local.get $3)
-  ;; CHECK-NEXT:    (local.get $2)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $3)
   ;; CHECK-NEXT: )
   (func $rmw-sub-i64-lower (param (ref null $unshared-i64)) (result i64)
     (struct.atomic.rmw.sub $unshared-i64 0
@@ -1022,28 +844,10 @@
   )
 
   ;; CHECK:      (func $rmw-and-i64-lower (type $23) (param $0 (ref null $unshared-i64)) (result i64)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i64))
-  ;; CHECK-NEXT:  (local $2 i64)
-  ;; CHECK-NEXT:  (local $3 i64)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.and $unshared-i64 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i64.const 1)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
-  ;; CHECK-NEXT:   (struct.get $unshared-i64 0
-  ;; CHECK-NEXT:    (local.get $1)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (struct.set $unshared-i64 0
-  ;; CHECK-NEXT:   (local.get $1)
-  ;; CHECK-NEXT:   (i64.and
-  ;; CHECK-NEXT:    (local.get $3)
-  ;; CHECK-NEXT:    (local.get $2)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $3)
   ;; CHECK-NEXT: )
   (func $rmw-and-i64-lower (param (ref null $unshared-i64)) (result i64)
     (struct.atomic.rmw.and $unshared-i64 0
@@ -1053,28 +857,10 @@
   )
 
   ;; CHECK:      (func $rmw-or-i64-lower (type $23) (param $0 (ref null $unshared-i64)) (result i64)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i64))
-  ;; CHECK-NEXT:  (local $2 i64)
-  ;; CHECK-NEXT:  (local $3 i64)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.or $unshared-i64 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i64.const 1)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
-  ;; CHECK-NEXT:   (struct.get $unshared-i64 0
-  ;; CHECK-NEXT:    (local.get $1)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (struct.set $unshared-i64 0
-  ;; CHECK-NEXT:   (local.get $1)
-  ;; CHECK-NEXT:   (i64.or
-  ;; CHECK-NEXT:    (local.get $3)
-  ;; CHECK-NEXT:    (local.get $2)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $3)
   ;; CHECK-NEXT: )
   (func $rmw-or-i64-lower (param (ref null $unshared-i64)) (result i64)
     (struct.atomic.rmw.or $unshared-i64 0
@@ -1084,28 +870,10 @@
   )
 
   ;; CHECK:      (func $rmw-xor-i64-lower (type $23) (param $0 (ref null $unshared-i64)) (result i64)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i64))
-  ;; CHECK-NEXT:  (local $2 i64)
-  ;; CHECK-NEXT:  (local $3 i64)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.xor $unshared-i64 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i64.const 1)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
-  ;; CHECK-NEXT:   (struct.get $unshared-i64 0
-  ;; CHECK-NEXT:    (local.get $1)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (struct.set $unshared-i64 0
-  ;; CHECK-NEXT:   (local.get $1)
-  ;; CHECK-NEXT:   (i64.xor
-  ;; CHECK-NEXT:    (local.get $3)
-  ;; CHECK-NEXT:    (local.get $2)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $3)
   ;; CHECK-NEXT: )
   (func $rmw-xor-i64-lower (param (ref null $unshared-i64)) (result i64)
     (struct.atomic.rmw.xor $unshared-i64 0
@@ -1115,25 +883,10 @@
   )
 
   ;; CHECK:      (func $rmw-xchg-i64-lower (type $23) (param $0 (ref null $unshared-i64)) (result i64)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i64))
-  ;; CHECK-NEXT:  (local $2 i64)
-  ;; CHECK-NEXT:  (local $3 i64)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.xchg $unshared-i64 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i64.const 1)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
-  ;; CHECK-NEXT:   (struct.get $unshared-i64 0
-  ;; CHECK-NEXT:    (local.get $1)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (struct.set $unshared-i64 0
-  ;; CHECK-NEXT:   (local.get $1)
-  ;; CHECK-NEXT:   (local.get $2)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $3)
   ;; CHECK-NEXT: )
   (func $rmw-xchg-i64-lower (param (ref null $unshared-i64)) (result i64)
     (struct.atomic.rmw.xchg $unshared-i64 0
@@ -1143,36 +896,11 @@
   )
 
   ;; CHECK:      (func $cmpxchg-i64-lower (type $23) (param $0 (ref null $unshared-i64)) (result i64)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i64))
-  ;; CHECK-NEXT:  (local $2 i64)
-  ;; CHECK-NEXT:  (local $3 i64)
-  ;; CHECK-NEXT:  (local $4 i64)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.cmpxchg $unshared-i64 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i64.const 1)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
   ;; CHECK-NEXT:   (i64.const 2)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (if
-  ;; CHECK-NEXT:   (i64.eq
-  ;; CHECK-NEXT:    (local.tee $4
-  ;; CHECK-NEXT:     (struct.get $unshared-i64 0
-  ;; CHECK-NEXT:      (local.get $1)
-  ;; CHECK-NEXT:     )
-  ;; CHECK-NEXT:    )
-  ;; CHECK-NEXT:    (local.get $2)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:   (then
-  ;; CHECK-NEXT:    (struct.set $unshared-i64 0
-  ;; CHECK-NEXT:     (local.get $1)
-  ;; CHECK-NEXT:     (local.get $3)
-  ;; CHECK-NEXT:    )
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $4)
   ;; CHECK-NEXT: )
   (func $cmpxchg-i64-lower (param (ref null $unshared-i64)) (result i64)
     (struct.atomic.rmw.cmpxchg $unshared-i64 0
@@ -1183,25 +911,10 @@
   )
 
   ;; CHECK:      (func $rmw-xchg-ref-lower (type $24) (param $0 (ref null $unshared-struct)) (result (ref null $unshared-struct))
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-struct))
-  ;; CHECK-NEXT:  (local $2 (ref null $unshared-struct))
-  ;; CHECK-NEXT:  (local $3 (ref null $unshared-struct))
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.xchg $unshared-struct 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (ref.null none)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
-  ;; CHECK-NEXT:   (struct.get $unshared-struct 0
-  ;; CHECK-NEXT:    (local.get $1)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (struct.set $unshared-struct 0
-  ;; CHECK-NEXT:   (local.get $1)
-  ;; CHECK-NEXT:   (local.get $2)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $3)
   ;; CHECK-NEXT: )
   (func $rmw-xchg-ref-lower (param (ref null $unshared-struct)) (result (ref null $unshared-struct))
     (struct.atomic.rmw.xchg $unshared-struct 0
@@ -1211,36 +924,11 @@
   )
 
   ;; CHECK:      (func $cmpxchg-ref-lower (type $24) (param $0 (ref null $unshared-struct)) (result (ref null $unshared-struct))
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-struct))
-  ;; CHECK-NEXT:  (local $2 eqref)
-  ;; CHECK-NEXT:  (local $3 (ref null $unshared-struct))
-  ;; CHECK-NEXT:  (local $4 (ref null $unshared-struct))
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.cmpxchg $unshared-struct 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (ref.null none)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
   ;; CHECK-NEXT:   (local.get $0)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (if
-  ;; CHECK-NEXT:   (ref.eq
-  ;; CHECK-NEXT:    (local.tee $4
-  ;; CHECK-NEXT:     (struct.get $unshared-struct 0
-  ;; CHECK-NEXT:      (local.get $1)
-  ;; CHECK-NEXT:     )
-  ;; CHECK-NEXT:    )
-  ;; CHECK-NEXT:    (local.get $2)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:   (then
-  ;; CHECK-NEXT:    (struct.set $unshared-struct 0
-  ;; CHECK-NEXT:     (local.get $1)
-  ;; CHECK-NEXT:     (local.get $3)
-  ;; CHECK-NEXT:    )
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $4)
   ;; CHECK-NEXT: )
   (func $cmpxchg-ref-lower (param (ref null $unshared-struct)) (result (ref null $unshared-struct))
     (struct.atomic.rmw.cmpxchg $unshared-struct 0
@@ -1251,28 +939,10 @@
   )
 
   ;; CHECK:      (func $rmw-add-i32-acqrel (type $22) (param $0 (ref null $unshared-i32)) (result i32)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i32))
-  ;; CHECK-NEXT:  (local $2 i32)
-  ;; CHECK-NEXT:  (local $3 i32)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.add acqrel acqrel $unshared-i32 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i32.const 1)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
-  ;; CHECK-NEXT:   (struct.get $unshared-i32 0
-  ;; CHECK-NEXT:    (local.get $1)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (struct.set $unshared-i32 0
-  ;; CHECK-NEXT:   (local.get $1)
-  ;; CHECK-NEXT:   (i32.add
-  ;; CHECK-NEXT:    (local.get $3)
-  ;; CHECK-NEXT:    (local.get $2)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $3)
   ;; CHECK-NEXT: )
   (func $rmw-add-i32-acqrel (param (ref null $unshared-i32)) (result i32)
     ;; Check that the lowering of an acqrel RMW works the same way.
@@ -1283,36 +953,11 @@
   )
 
   ;; CHECK:      (func $cmpxchg-i32-acqrel (type $22) (param $0 (ref null $unshared-i32)) (result i32)
-  ;; CHECK-NEXT:  (local $1 (ref null $unshared-i32))
-  ;; CHECK-NEXT:  (local $2 i32)
-  ;; CHECK-NEXT:  (local $3 i32)
-  ;; CHECK-NEXT:  (local $4 i32)
-  ;; CHECK-NEXT:  (local.set $1
+  ;; CHECK-NEXT:  (struct.atomic.rmw.cmpxchg acqrel acqrel $unshared-i32 0
   ;; CHECK-NEXT:   (local.get $0)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $2
   ;; CHECK-NEXT:   (i32.const 1)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $3
   ;; CHECK-NEXT:   (i32.const 2)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (if
-  ;; CHECK-NEXT:   (i32.eq
-  ;; CHECK-NEXT:    (local.tee $4
-  ;; CHECK-NEXT:     (struct.get $unshared-i32 0
-  ;; CHECK-NEXT:      (local.get $1)
-  ;; CHECK-NEXT:     )
-  ;; CHECK-NEXT:    )
-  ;; CHECK-NEXT:    (local.get $2)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:   (then
-  ;; CHECK-NEXT:    (struct.set $unshared-i32 0
-  ;; CHECK-NEXT:     (local.get $1)
-  ;; CHECK-NEXT:     (local.get $3)
-  ;; CHECK-NEXT:    )
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $4)
   ;; CHECK-NEXT: )
   (func $cmpxchg-i32-acqrel (param (ref null $unshared-i32)) (result i32)
     ;; Same for an cmpxchg.
@@ -1386,36 +1031,11 @@
   )
 
   ;; CHECK:      (func $cmpxchg-expected-supertype (type $26) (param $ref (ref $holds-sub)) (param $expected (ref $super)) (param $replacement (ref $sub)) (result (ref $sub))
-  ;; CHECK-NEXT:  (local $3 (ref $holds-sub))
-  ;; CHECK-NEXT:  (local $4 eqref)
-  ;; CHECK-NEXT:  (local $5 (ref $sub))
-  ;; CHECK-NEXT:  (local $6 (ref $sub))
-  ;; CHECK-NEXT:  (local.set $3
+  ;; CHECK-NEXT:  (struct.atomic.rmw.cmpxchg $holds-sub 0
   ;; CHECK-NEXT:   (local.get $ref)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $4
   ;; CHECK-NEXT:   (local.get $expected)
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.set $5
   ;; CHECK-NEXT:   (local.get $replacement)
   ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (if
-  ;; CHECK-NEXT:   (ref.eq
-  ;; CHECK-NEXT:    (local.tee $6
-  ;; CHECK-NEXT:     (struct.get $holds-sub 0
-  ;; CHECK-NEXT:      (local.get $3)
-  ;; CHECK-NEXT:     )
-  ;; CHECK-NEXT:    )
-  ;; CHECK-NEXT:    (local.get $4)
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:   (then
-  ;; CHECK-NEXT:    (struct.set $holds-sub 0
-  ;; CHECK-NEXT:     (local.get $3)
-  ;; CHECK-NEXT:     (local.get $5)
-  ;; CHECK-NEXT:    )
-  ;; CHECK-NEXT:   )
-  ;; CHECK-NEXT:  )
-  ;; CHECK-NEXT:  (local.get $6)
   ;; CHECK-NEXT: )
   (func $cmpxchg-expected-supertype (param $ref (ref $holds-sub))
                                     (param $expected (ref $super))
@@ -1432,36 +1052,11 @@
   )
 
     ;; CHECK:      (func $cmpxchg-expected-supertype-shared (type $27) (param $ref (ref $holds-shared-sub)) (param $expected (ref $shared-super)) (param $replacement (ref $shared-sub)) (result (ref $shared-sub))
-    ;; CHECK-NEXT:  (local $3 (ref $holds-shared-sub))
-    ;; CHECK-NEXT:  (local $4 (ref null (shared eq)))
-    ;; CHECK-NEXT:  (local $5 (ref $shared-sub))
-    ;; CHECK-NEXT:  (local $6 (ref $shared-sub))
-    ;; CHECK-NEXT:  (local.set $3
+    ;; CHECK-NEXT:  (struct.atomic.rmw.cmpxchg $holds-shared-sub 0
     ;; CHECK-NEXT:   (local.get $ref)
-    ;; CHECK-NEXT:  )
-    ;; CHECK-NEXT:  (local.set $4
     ;; CHECK-NEXT:   (local.get $expected)
-    ;; CHECK-NEXT:  )
-    ;; CHECK-NEXT:  (local.set $5
     ;; CHECK-NEXT:   (local.get $replacement)
     ;; CHECK-NEXT:  )
-    ;; CHECK-NEXT:  (if
-    ;; CHECK-NEXT:   (ref.eq
-    ;; CHECK-NEXT:    (local.tee $6
-    ;; CHECK-NEXT:     (struct.get $holds-shared-sub 0
-    ;; CHECK-NEXT:      (local.get $3)
-    ;; CHECK-NEXT:     )
-    ;; CHECK-NEXT:    )
-    ;; CHECK-NEXT:    (local.get $4)
-    ;; CHECK-NEXT:   )
-    ;; CHECK-NEXT:   (then
-    ;; CHECK-NEXT:    (struct.set $holds-shared-sub 0
-    ;; CHECK-NEXT:     (local.get $3)
-    ;; CHECK-NEXT:     (local.get $5)
-    ;; CHECK-NEXT:    )
-    ;; CHECK-NEXT:   )
-    ;; CHECK-NEXT:  )
-    ;; CHECK-NEXT:  (local.get $6)
     ;; CHECK-NEXT: )
     (func $cmpxchg-expected-supertype-shared (param $ref (ref $holds-shared-sub))
                                              (param $expected (ref $shared-super))
